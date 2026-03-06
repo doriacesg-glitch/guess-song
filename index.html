@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜歌王 | Nordic Quiz</title>
+    <!-- 使用 Google Fonts 獲取幾何無襯線字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFFFFF;
+            --text-color: #4A4A4A;
+            --main-color: #8FBC8F; /* 灰綠色 (Sage Green) */
+            --accent-color: #DEB887; /* 輔色 (Earth Tone/Tan) */
+            --light-gray: #F9F9F9;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            --transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'PingFang TC', 'Heiti TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 背景裝飾元件 */
+        .deco {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.15;
+        }
+        .leaf-1 { top: 5%; left: 5%; width: 120px; transform: rotate(-15deg); }
+        .bird-1 { bottom: 10%; right: 8%; width: 80px; }
+
+        #app {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        /* 卡片容器 */
+        .card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: var(--transition);
+            border: 1px solid rgba(0,0,0,0.02);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 標題與排版 */
+        h1 {
+            font-weight: 300;
+            font-size: 2.5rem;
+            letter-spacing: 4px;
+            color: var(--main-color);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            font-weight: 300;
+            font-size: 0.9rem;
+            color: #999;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        /* 按鈕風格 */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 18px 20px;
+            margin: 12px 0;
+            border: none;
+            border-radius: 16px;
+            background: var(--light-gray);
+            color: var(--text-color);
+            font-size: 1rem;
+            font-weight: 400;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            background: var(--main-color);
+            color: white;
+            box-shadow: 0 5px 15px rgba(143, 188, 143, 0.3);
+        }
+
+        .btn-main {
+            background: var(--main-color);
+            color: white;
+        }
+
+        /* 分類卡片網格 */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* 遊戲畫面元件 */
+        .quiz-content {
+            margin: 30px 0;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .lyrics-box {
+            font-size: 1.25rem;
+            font-weight: 300;
+            color: var(--text-color);
+            padding: 20px;
+            background: var(--light-gray);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        /* 回饋與進度 */
+        .progress {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #BBB;
+        }
+
+        .feedback {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .feedback-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .correct { color: var(--main-color); }
+        .wrong { color: #E57373; }
+
+        /* 隱藏與顯示切換 */
+        .hidden { display: none; }
+
+        /* 動畫 */
+        .fade-in {
+            animation: fadeIn 0.6s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 自定義選項按鈕 */
+        .option-btn {
+            background-color: white;
+            border: 1px solid #EEE;
+        }
+
+        .score-display {
+            font-size: 3rem;
+            color: var(--accent-color);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVG 裝飾 -->
+    <svg class="deco leaf-1" viewBox="0 0 100 100" fill="none">
+        <path d="M50 90C50 90 85 60 85 30C85 15 70 5 55 5C45 5 40 12 40 12C40 12 35 5 25 5C10 5 -5 15 -5 30C-5 60 30 90 30 90" stroke="#8FBC8F" stroke-width="2" />
+        <path d="M50 90V40" stroke="#8FBC8F" stroke-width="1" />
+        <path d="M50 70L70 55M50 55L30 45" stroke="#8FBC8F" stroke-width="1" />
+    </svg>
+
+    <svg class="deco bird-1" viewBox="0 0 100 100" fill="none">
+        <path d="M20 50C20 35 35 25 50 25C65 25 80 35 80 50C80 65 65 75 50 75C35 75 20 65 20 50Z" fill="#DEB887" fill-opacity="0.2"/>
+        <path d="M50 25C60 10 80 10 90 25" stroke="#DEB887" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="45" cy="45" r="3" fill="#4A4A4A"/>
+    </svg>
+
+    <div id="app">
+        <!-- 首頁 -->
+        <div id="screen-home" class="card fade-in">
+            <h1>猜歌王</h1>
+            <div class="subtitle">NORDIC MUSIC QUIZ</div>
+            <p style="margin-bottom: 30px; font-weight: 300;">探索音樂的純粹，挑戰你的聽力與記憶。</p>
+            <button class="btn btn-main" onclick="navigateTo('screen-category')">開始遊戲</button>
+        </div>
+
+        <!-- 選擇音樂分類 -->
+        <div id="screen-category" class="card fade-in hidden">
+            <h1 style="font-size: 1.5rem;">音樂分類</h1>
+            <div class="subtitle">CHOOSE CATEGORY</div>
+            <div class="grid">
+                <button class="btn" onclick="selectCategory('華語流行')">華語流行</button>
+                <button class="btn" onclick="selectCategory('華語經典')">華語經典</button>
+                <button class="btn" onclick="selectCategory('外語流行')">外語流行</button>
+                <button class="btn" onclick="selectCategory('外語經典')">外語經典</button>
+                <button class="btn" onclick="selectCategory('台語經典')" style="grid-column: span 2;">台語經典</button>
+            </div>
+            <button class="btn" onclick="navigateTo('screen-home')" style="margin-top: 20px; font-size: 0.8rem; background: none;">返回首頁</button>
+        </div>
+
+        <!-- 選擇遊戲模式 -->
+        <div id="screen-mode" class="card fade-in hidden">
+            <h1 style="font-size: 1.5rem;">遊戲模式</h1>
+            <div class="subtitle">SELECT MODE</div>
+            <button class="btn" onclick="selectMode('lyrics')">歌詞猜歌名</button>
+            <button class="btn" onclick="selectMode('mixed')">四選一挑戰</button>
+            <button class="btn" onclick="navigateTo('screen-category')" style="margin-top: 20px; font-size: 0.8rem; background: none;">回上一步</button>
+        </div>
+
+        <!-- 開始答題畫面 -->
+        <div id="screen-quiz" class="card fade-in hidden">
+            <div id="quiz-header">
+                <span id="display-category" style="font-size: 0.7rem; letter-spacing: 2px; color: var(--main-color);">華語流行</span>
+                <div class="progress">第 <span id="current-count">1</span> / 10 題</div>
+            </div>
+
+            <div class="quiz-content" id="quiz-question-area">
+                <!-- 動態注入題目內容 -->
+            </div>
+
+            <div id="options-area" class="grid">
+                <!-- 動態注入選項按鈕 -->
+            </div>
+
+            <div id="feedback-layer" class="feedback">
+                <div id="feedback-icon" class="feedback-title">✓</div>
+                <div id="feedback-text">答對了！</div>
+                <div id="correct-answer-info" style="margin: 15px 0; color: #777; font-size: 0.9rem;"></div>
+                <button class="btn btn-main" style="width: 200px;" onclick="nextQuestion()">下一題</button>
+            </div>
+        </div>
+
+        <!-- 結算畫面 -->
+        <div id="screen-result" class="card fade-in hidden">
+            <h1>挑戰結束</h1>
+            <div class="subtitle">FINAL SCORE</div>
+            <div class="score-display"><span id="final-score">0</span></div>
+            <p id="score-comment" style="margin-bottom: 30px;"></p>
+            <button class="btn btn-main" onclick="navigateTo('screen-category')">再玩一次</button>
+            <button class="btn" onclick="navigateTo('screen-home')">返回首頁</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 題庫數據庫
+         */
+        const songData = [
+            // 華語流行
+            { category: "華語流行", type: "lyrics", song: "告白氣球", artist: "周杰倫", lyrics: "塞納河畔左岸的咖啡，我手一杯品嚐你的美" },
+            { category: "華語流行", type: "lyrics", song: "你，好不好", artist: "周興哲", lyrics: "能不能繼續，對我哭對我笑，對我好，繼續讓我為妳而煩惱" },
+            { category: "華語流行", type: "lyrics", song: "那些年", artist: "胡夏", lyrics: "又回到最初的起點，記憶中妳青澀的臉" },
+            { category: "華語流行", type: "lyrics", song: "魚仔", artist: "盧廣仲", lyrics: "看魚仔在那游來游去，游來游去，我對你想來想去" },
+            { category: "華語流行", type: "lyrics", song: "以後別做朋友", artist: "周興哲", lyrics: "以後別做朋友，朋友不能牽手，想愛不敢開口" },
+            
+            // 華語經典
+            { category: "華語經典", type: "lyrics", song: "月亮代表我的心", artist: "鄧麗君", lyrics: "你問我愛你有多深，我愛你有幾分" },
+            { category: "華語經典", type: "lyrics", song: "新不了情", artist: "萬芳", lyrics: "心若倦了，淚也乾了，這份深情，難捨難了" },
+            { category: "華語經典", type: "lyrics", song: "吻別", artist: "張學友", lyrics: "我和你吻別在無人的街，讓風痴笑我不能拒絕" },
+            { category: "華語經典", type: "lyrics", song: "愛如潮水", artist: "張信哲", lyrics: "既然愛了就無怨無悔，再多的苦我也願意背" },
+            { category: "華語經典", type: "lyrics", song: "海闊天空", artist: "Beyond", lyrics: "原諒我這一生不羈放縱愛自由，也會怕有一天會跌倒" },
+
+            // 外語流行 (English Pop)
+            { category: "外語流行", type: "lyrics", song: "Shake It Off", artist: "Taylor Swift", lyrics: "Cause the players gonna play, play, play, play, play" },
+            { category: "外語流行", type: "lyrics", song: "Perfect", artist: "Ed Sheeran", lyrics: "Baby, I'm dancing in the dark with you between my arms" },
+            { category: "外語流行", type: "lyrics", song: "Stay", artist: "The Kid LAROI & Justin Bieber", lyrics: "I get drunk, I wake up, I'm wasted still" },
+            { category: "外語流行", type: "lyrics", song: "Blinding Lights", artist: "The Weeknd", lyrics: "I said, ooh, I'm blinded by the lights" },
+            { category: "外語流行", type: "lyrics", song: "Uptown Funk", artist: "Bruno Mars", lyrics: "This hit, that ice cold, Michelle Pfeiffer, that white gold" },
+
+            // 外語經典
+            { category: "外語經典", type: "lyrics", song: "Yesterday", artist: "The Beatles", lyrics: "Yesterday, all my troubles seemed so far away" },
+            { category: "外語經典", type: "lyrics", song: "Bohemian Rhapsody", artist: "Queen", lyrics: "Is this the real life? Is this just fantasy?" },
+            { category: "外語經典", type: "lyrics", song: "Dancing Queen", artist: "ABBA", lyrics: "You can dance, you can jive, having the time of your life" },
+            { category: "外語經典", type: "lyrics", song: "Hotel California", artist: "Eagles", lyrics: "Welcome to the Hotel California, such a lovely place" },
+            { category: "外語經典", type: "lyrics", song: "Imagine", artist: "John Lennon", lyrics: "Imagine there's no heaven, it's easy if you try" },
+
+            // 台語經典
+            { category: "台語經典", type: "lyrics", song: "家後", artist: "江蕙", lyrics: "有一日咱若老，找無人甲咱湊腳手" },
+            { category: "台語經典", type: "lyrics", song: "浪子回頭", artist: "茄子蛋", lyrics: "菸一支一支一支地點，酒一杯一杯一杯地乾" },
+            { category: "台語經典", type: "lyrics", song: "愛拼才會贏", artist: "葉啟田", lyrics: "三分天注定，七分靠打拼，愛拼才會贏" },
+            { category: "台語經典", type: "lyrics", song: "傷心酒店", artist: "江蕙/施文彬", lyrics: "冷淡的光線，哀怨的歌聲，飲不完憂愁的酒杯" },
+            { category: "台語經典", type: "lyrics", song: "挪威的森林", artist: "伍佰", lyrics: "讓我將妳心兒摘下，試著將它慢慢融化" }
+        ];
+
+        // 遊戲狀態
+        let gameState = {
+            category: '',
+            mode: '',
+            questions: [],
+            currentIndex: 0,
+            score: 0
+        };
+
+        // 導航函數
+        function navigateTo(screenId) {
+            document.querySelectorAll('.card').forEach(s => s.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            document.getElementById(screenId).classList.add('fade-in');
+        }
+
+        // 選擇分類
+        function selectCategory(cat) {
+            gameState.category = cat;
+            navigateTo('screen-mode');
+        }
+
+        // 選擇模式並初始化題目
+        function selectMode(mode) {
+            gameState.mode = mode;
+            gameState.score = 0;
+            gameState.currentIndex = 0;
+            
+            // 過濾分類題目
+            let filtered = songData.filter(s => s.category === gameState.category);
+            
+            // 打亂並取出最多10題
+            gameState.questions = shuffleArray(filtered).slice(0, 10);
+            
+            if(gameState.questions.length === 0) {
+                gameState.questions = shuffleArray(songData).slice(0, 10);
+            }
+
+            renderQuiz();
+            navigateTo('screen-quiz');
+        }
+
+        // 渲染題目
+        function renderQuiz() {
+            const question = gameState.questions[gameState.currentIndex];
+            const qArea = document.getElementById('quiz-question-area');
+            const oArea = document.getElementById('options-area');
+            const headerCat = document.getElementById('display-category');
+            const currentCount = document.getElementById('current-count');
+
+            headerCat.innerText = question.category;
+            currentCount.innerText = gameState.currentIndex + 1;
+            document.getElementById('feedback-layer').classList.remove('show');
+            
+            qArea.innerHTML = '';
+            oArea.innerHTML = '';
+
+            // 根據模式顯示問題
+            if (gameState.mode === 'lyrics') {
+                qArea.innerHTML = `<div class="lyrics-box">「 ${question.lyrics} 」</div><p>這首歌名是？</p>`;
+            } else {
+                // 四選一模式
+                qArea.innerHTML = `<div class="lyrics-box">「 ${question.lyrics} 」</div>`;
+            }
+
+            // 生成選項 (四選一)
+            let options = [question.song];
+            let distractors = songData
+                .filter(s => s.song !== question.song)
+                .map(s => s.song);
+            
+            let shuffledDistractors = shuffleArray([...new Set(distractors)]);
+            options.push(...shuffledDistractors.slice(0, 3));
+            options = shuffleArray(options);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, question.song, question.artist);
+                oArea.appendChild(btn);
+            });
+        }
+
+        // 檢查答案
+        function checkAnswer(selected, correct, artist) {
+            const feedbackLayer = document.getElementById('feedback-layer');
+            const icon = document.getElementById('feedback-icon');
+            const text = document.getElementById('feedback-text');
+            const info = document.getElementById('correct-answer-info');
+
+            if (selected === correct) {
+                gameState.score += 10;
+                icon.innerText = '✓';
+                icon.className = 'feedback-title correct';
+                text.innerText = '完全正確！';
+            } else {
+                icon.innerText = '✕';
+                icon.className = 'feedback-title wrong';
+                text.innerText = '再接再厲';
+            }
+
+            info.innerText = `正確答案：${correct} - ${artist}`;
+            feedbackLayer.classList.add('show');
+        }
+
+        // 下一題或結算
+        function nextQuestion() {
+            gameState.currentIndex++;
+            if (gameState.currentIndex < gameState.questions.length) {
+                renderQuiz();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        // 結算畫面
+        function showFinalResult() {
+            document.getElementById('final-score').innerText = gameState.score;
+            const comment = document.getElementById('score-comment');
+            
+            if (gameState.score >= 80) comment.innerText = "太棒了！你簡直是行走的點唱機。";
+            else if (gameState.score >= 50) comment.innerText = "表現不錯，再接再厲。";
+            else comment.innerText = "多聽點歌，世界更美好。";
+
+            navigateTo('screen-result');
+        }
+
+        // 工具：打亂陣列
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        window.onload = () => {
+            console.log("猜歌王啟動。已移除旋律模式。");
+        };
+    </script>
+</body>
+</html>
